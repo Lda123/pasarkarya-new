@@ -9,7 +9,8 @@ class Category extends Model
     protected $table = 'categories';
     protected $primaryKey = 'id_kategori';
 
-    protected $fillable = ['nama_kategori', 'deskripsi', 'status'];
+    // TAMBAHAN: 'gambar'
+    protected $fillable = ['nama_kategori', 'deskripsi', 'gambar', 'status'];
 
     public function products()
     {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
+use App\Services\ActivityLogger; // <-- TAMBAHKAN INI
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -13,7 +14,6 @@ class MahasiswaProductController extends Controller
 {
     public function index()
     {
-        // Ambil produk milik user yang login
         $products = Product::with('category')->where('id_penjual', Auth::id())->latest()->get();
         return view('mahasiswa.produk.index', compact('products'));
     }
@@ -32,31 +32,38 @@ class MahasiswaProductController extends Controller
             'harga' => 'required|numeric|min:0',
             'stok' => 'required|integer|min:0',
             'deskripsi' => 'nullable|string',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048', // Maks 2MB
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'status_penilaian' => 'required|in:sudah_dinilai,belum_dinilai',
             'konfirmasi_izin' => 'required|boolean',
         ]);
 
         $data = $request->except('gambar');
         $data['id_penjual'] = Auth::id();
-        $data['status_verifikasi'] = 'menunggu'; // Otomatis menunggu saat dibuat
+        $data['status_verifikasi'] = 'menunggu';
 
-        // Proses upload gambar
         if ($request->hasFile('gambar')) {
             $file = $request->file('gambar');
             $filename = time() . '_' . Str::slug($request->nama_produk) . '.' . $file->getClientOriginalExtension();
-            $file->storeAs('products', $filename, 'public'); // Simpan di storage/app/public/products
+            $file->storeAs('products', $filename, 'public');
             $data['gambar'] = $filename;
         }
 
-        Product::create($data);
+        $product = Product::create($data);
+
+        // --- TAMBAHKAN LOG AKTIVITAS ---
+        ActivityLogger::log(
+            'Produk',
+            'Tambah Produk',
+            'Mahasiswa menambahkan produk baru "' . $product->nama_produk . '".',
+            $product->id_produk,
+            $product->nama_produk
+        );
 
         return redirect()->route('mahasiswa.produk.index')->with('success', 'Produk berhasil ditambahkan dan menunggu verifikasi Admin.');
     }
 
     public function edit(Product $product)
     {
-        // PERBAIKAN: Gunakan (int) agar tipe data dipaksa menjadi angka
         if ((int)$product->id_penjual !== (int)Auth::id()) {
             abort(403, 'Anda tidak memiliki akses untuk mengedit produk ini.');
         }
@@ -67,7 +74,6 @@ class MahasiswaProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
-        // PERBAIKAN: Gunakan (int)
         if ((int)$product->id_penjual !== (int)Auth::id()) {
             abort(403, 'Anda tidak memiliki akses untuk mengubah produk ini.');
         }
@@ -102,6 +108,15 @@ class MahasiswaProductController extends Controller
 
         $product->update($data);
 
+        // --- TAMBAHKAN LOG AKTIVITAS ---
+        ActivityLogger::log(
+            'Produk',
+            'Edit Produk',
+            'Mahasiswa memperbarui data produk "' . $product->nama_produk . '".',
+            $product->id_produk,
+            $product->nama_produk
+        );
+
         return redirect()->route('mahasiswa.produk.index')->with('success', 'Produk berhasil diperbarui.');
     }
 
@@ -112,20 +127,28 @@ class MahasiswaProductController extends Controller
         }
 
         try {
-            // Hapus file gambar dari storage agar tidak menjadi sampah
+            $namaProduk = $product->nama_produk; // Simpan nama sebelum dihapus
+
             if ($product->gambar && !Str::startsWith($product->gambar, 'http')) {
                 if (Storage::disk('public')->exists('products/' . $product->gambar)) {
                     Storage::disk('public')->delete('products/' . $product->gambar);
                 }
             }
             
-            // Hapus permanen dari database
             $product->delete();
             
+            // --- TAMBAHKAN LOG AKTIVITAS ---
+            ActivityLogger::log(
+                'Produk',
+                'Hapus Produk',
+                'Mahasiswa menghapus produk "' . $namaProduk . '".',
+                null,
+                $namaProduk
+            );
+
             return redirect()->route('mahasiswa.produk.index')->with('success', 'Produk berhasil dihapus permanen.');
         } catch (\Illuminate\Database\QueryException $e) {
-            // Jika gagal karena produk sudah ada di tabel order_items (riwayat pesanan)
-            return redirect()->route('mahasiswa.produk.index')->with('error', 'Produk gagal dihapus karena sudah ada dalam riwayat pesanan pembeli. Silakan nonaktifkan saja.');
+            return redirect()->route('mahasiswa.produk.index')->with('error', 'Produk gagal dihapus karena sudah ada dalam riwayat pesanan pembeli.');
         }
     }
 
@@ -145,7 +168,8 @@ class MahasiswaProductController extends Controller
 
         foreach ($products as $product) {
             try {
-                // Hapus file gambar
+                $namaProduk = $product->nama_produk;
+                
                 if ($product->gambar && !Str::startsWith($product->gambar, 'http')) {
                     if (Storage::disk('public')->exists('products/' . $product->gambar)) {
                         Storage::disk('public')->delete('products/' . $product->gambar);
@@ -154,6 +178,15 @@ class MahasiswaProductController extends Controller
                 
                 $product->delete();
                 $berhasil++;
+
+                // --- TAMBAHKAN LOG AKTIVITAS ---
+                ActivityLogger::log(
+                    'Produk',
+                    'Hapus Massal',
+                    'Mahasiswa menghapus produk "' . $namaProduk . '" secara massal.',
+                    null,
+                    $namaProduk
+                );
             } catch (\Illuminate\Database\QueryException $e) {
                 $gagal++;
             }

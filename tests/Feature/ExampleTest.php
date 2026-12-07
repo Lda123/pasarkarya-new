@@ -16,4 +16,14 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_flash_notification_is_rendered_once_by_the_shared_layout(): void
+    {
+        $message = 'Notification test message';
+
+        $response = $this->withSession(['success' => $message])->get('/');
+
+        $response->assertOk()->assertSeeText($message);
+        $this->assertSame(1, substr_count($response->getContent(), $message));
+    }
 }

@@ -15,13 +15,18 @@
                 <p class="text-muted mt-3">
                     Temukan berbagai produk kreatif, alat sederhana, dan prototipe hasil karya mahasiswa yang telah dinilai dan siap digunakan.
                 </p>
+                
                 <div class="d-flex gap-2 mt-4">
                     <a href="{{ route('catalog') }}" class="btn btn-pk px-4 py-2">
                         Lihat Katalog <i class="bi bi-arrow-right"></i>
                     </a>
-                    <a href="{{ route('register') }}" class="btn btn-accent px-4 py-2">
-                        Daftar Sekarang
-                    </a>
+                    
+                    {{-- PERBAIKAN: Tombol Daftar hanya muncul untuk Guest (Belum Login) --}}
+                    @guest
+                        <a href="{{ route('register') }}" class="btn btn-accent px-4 py-2">
+                            Daftar Sekarang
+                        </a>
+                    @endguest
                 </div>
             </div>
 
@@ -46,14 +51,20 @@
         <div class="row justify-content-center g-3">
             @foreach ($categories as $category)
                 @php
-                    $slug = Str::slug($category->nama_kategori);
+                    // Ambil gambar dari database. 
+                    // Jika kosong, gunakan gambar default placeholder.
+                    $imgSrc = $category->gambar 
+                        ? asset('images/categories/' . $category->gambar) 
+                        : 'https://placehold.co/120x120/f1f1f1/0f1b38?text=Kategori';
                 @endphp
 
                 <div class="col-4 col-md-2 text-center">
                     {{-- Klik ikon langsung membawa ke halaman katalog dengan filter kategori --}}
                     <a href="{{ route('catalog', ['category' => $category->id_kategori]) }}" class="text-decoration-none text-dark">
                         <div class="category-circle">
-                            <img src="{{ asset('images/categories/' . $slug . '.png') }}" alt="{{ $category->nama_kategori }}" onerror="this.onerror=null; this.src='https://placehold.co/120x120/f1f1f1/0f1b38?text=Kategori'">
+                            <img src="{{ $imgSrc }}" 
+                                 alt="{{ $category->nama_kategori }}" 
+                                 onerror="this.onerror=null; this.src='https://placehold.co/120x120/f1f1f1/0f1b38?text=Kategori'">
                         </div>
                         <small class="fw-semibold text-muted">
                             {{ $category->nama_kategori }}

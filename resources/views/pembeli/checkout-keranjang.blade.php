@@ -18,11 +18,6 @@
         </div>
     @endif
 
-    {{-- TAMBAHAN: tampilkan error dari controller --}}
-    @if(session('error'))
-        <div class="alert alert-danger">{{ session('error') }}</div>
-    @endif
-
     <form action="{{ route('pembeli.checkout.keranjang.store') }}" method="POST">
         @csrf
 

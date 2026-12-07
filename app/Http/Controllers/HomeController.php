@@ -10,6 +10,13 @@ class HomeController extends Controller
 {
     public function index(Request $request)
     {
+        // Admin langsung diarahkan ke dashboard admin
+        $user = $request->user();
+
+        if ($user && $user->role === 'admin') {
+            return app(DashboardController::class)->admin();
+        }
+
         $categories = Category::where('status', 'aktif')->get();
         $query = Product::with(['category', 'seller'])->approved()->inStock();
 
@@ -85,10 +92,10 @@ class HomeController extends Controller
                 $dateB = $b->created_at?->timestamp ?? 0;
                 return $dateB <=> $dateA;
             })->values();
-            
+
         } else {
             // Tampilkan semua produk jika tidak ada filter lokasi
-            $products = $query->latest()->get(); 
+            $products = $query->latest()->get();
         }
 
         return view('catalog', compact('categories', 'products'));

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ActivityLogger; // <-- Pastikan ini ada
 use App\Models\Product;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -51,7 +52,7 @@ class PembeliOrderController extends Controller
                 'id_penjual' => $product->id_penjual,
                 'tanggal_pesanan' => now(),
                 'total_harga' => $totalHarga,
-                'metode_pembayaran' => 'COD', // Hardcode COD
+                'metode_pembayaran' => 'COD',
                 'status_pembayaran' => 'belum_bayar',
                 'status_pesanan' => 'menunggu_konfirmasi',
                 'catatan' => $request->catatan,
@@ -67,6 +68,15 @@ class PembeliOrderController extends Controller
             ]);
 
             $product->decrement('stok', $request->jumlah);
+
+            // --- TAMBAHAN LOG AKTIVITAS (CHECKOUT) ---
+            ActivityLogger::log(
+                'Pesanan',
+                'Checkout Produk',
+                'Pembeli melakukan checkout produk "' . $product->nama_produk . '" sebanyak ' . $request->jumlah . '. Kode: ' . $kodePesanan,
+                $order->id_pesanan,
+                $kodePesanan
+            );
 
             DB::commit();
 
@@ -118,6 +128,15 @@ class PembeliOrderController extends Controller
                 $pesanan->status_pesanan = 'dibatalkan';
                 $pesanan->save();
 
+                // --- TAMBAHAN LOG AKTIVITAS (BATALKAN PESANAN) ---
+                ActivityLogger::log(
+                    'Pesanan',
+                    'Batalkan Pesanan',
+                    'Pembeli membatalkan pesanan dengan kode "' . $pesanan->kode_pesanan . '".',
+                    $pesanan->id_pesanan,
+                    $pesanan->kode_pesanan
+                );
+
                 return true;
             });
 
@@ -146,12 +165,22 @@ class PembeliOrderController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($pesanan->status_pesanan !== 'siap_diantar') {
+            // PERBAIKAN: Pastikan mengecek status 'siap_diambil' juga agar sinkron dengan UI
+            if (!in_array($pesanan->status_pesanan, ['siap_diantar', 'siap_diambil'])) {
                 return false;
             }
 
             $pesanan->status_pesanan = 'selesai';
             $pesanan->save();
+
+            // --- TAMBAHAN LOG AKTIVITAS (KONFIRMASI SELESAI) ---
+            ActivityLogger::log(
+                'Pesanan',
+                'Konfirmasi Pesanan Selesai',
+                'Pembeli mengonfirmasi pesanan "' . $pesanan->kode_pesanan . '" telah diterima dan transaksi selesai.',
+                $pesanan->id_pesanan,
+                $pesanan->kode_pesanan
+            );
 
             return true;
         });

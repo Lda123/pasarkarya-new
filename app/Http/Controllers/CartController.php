@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Auth;
 
 class CartController extends Controller
 {
-    // Menampilkan keranjang pembeli
     public function index()
     {
         $carts = Cart::with(['product.seller', 'product.category'])
@@ -19,7 +18,6 @@ class CartController extends Controller
         return view('pembeli.keranjang.index', compact('carts'));
     }
 
-    // Menambahkan produk ke keranjang
     public function store(Request $request, $id)
     {
         $product = Product::where('status_verifikasi', 'disetujui')
@@ -37,9 +35,7 @@ class CartController extends Controller
         }
 
         if ($cart) {
-            $cart->update([
-                'jumlah' => $jumlahBaru,
-            ]);
+            $cart->update(['jumlah' => $jumlahBaru]);
         } else {
             Cart::create([
                 'id_pembeli' => Auth::id(),
@@ -52,35 +48,43 @@ class CartController extends Controller
             ->with('success', 'Produk berhasil ditambahkan ke keranjang.');
     }
 
-    // Mengubah jumlah produk di keranjang
+    // Update via AJAX (mengembalikan JSON)
     public function update(Request $request, $id)
     {
         $request->validate([
             'jumlah' => 'required|integer|min:1',
         ]);
 
-        $cart = Cart::where('id_pembeli', Auth::id())
-            ->findOrFail($id);
-
+        $cart = Cart::where('id_pembeli', Auth::id())->findOrFail($id);
         $product = $cart->product;
 
         if (!$product || $request->jumlah > $product->stok) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Jumlah melebihi stok produk yang tersedia.',
+                ], 422);
+            }
             return back()->with('error', 'Jumlah melebihi stok produk yang tersedia.');
         }
 
-        $cart->update([
-            'jumlah' => $request->jumlah,
-        ]);
+        $cart->update(['jumlah' => $request->jumlah]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success'  => true,
+                'message'  => 'Jumlah diperbarui.',
+                'jumlah'   => (int) $request->jumlah,
+                'subtotal' => (int) ($product->harga * $request->jumlah),
+            ]);
+        }
 
         return back()->with('success', 'Jumlah produk berhasil diperbarui.');
     }
 
-    // Menghapus produk dari keranjang
     public function destroy($id)
     {
-        $cart = Cart::where('id_pembeli', Auth::id())
-            ->findOrFail($id);
-
+        $cart = Cart::where('id_pembeli', Auth::id())->findOrFail($id);
         $cart->delete();
 
         return back()->with('success', 'Produk berhasil dihapus dari keranjang.');

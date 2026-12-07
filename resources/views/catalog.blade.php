@@ -154,7 +154,7 @@
             <div class="col-6 col-md-3">
                 <div class="product-card h-100 d-flex flex-column shadow-sm">
                     <div class="position-relative">
-                        <img src="{{ Str::startsWith($product->gambar, 'http') ? $product->gambar : ($product->gambar ? asset('storage/products/' . $product->gambar) : 'https://placehold.co/400x300/eeeeee/999?text=' . urlencode($product->nama_produk)) }}" alt="{{ $product->nama_produk }}" style="height: 180px; object-fit: cover; width: 100%;">
+                        <img src="{{ Str::startsWith($product->gambar, 'http') ? $product->gambar : ($product->gambar ? asset('storage/products/' . $product->gambar) : 'https://placehold.co/400x300/eeeeee/999?text=' . urlencode($product->nama_produk)) }}" alt="{{ $product->nama_produk }}">
                         <span class="badge badge-pk position-absolute top-0 start-0 m-2">TERBARU</span>
                     </div>
                     

@@ -139,8 +139,6 @@ class CartCheckoutController extends Controller
                         'id_penjual' => $idPenjual,
                         'tanggal_pesanan' => now(),
                         'total_harga' => $totalHarga,
-                        'metode_pembayaran' => 'COD', // Hardcode COD
-                        'status_pembayaran' => 'belum_bayar',
                         'status_pesanan' => 'menunggu_konfirmasi',
                         'kota_kabupaten' => $user->kota_kabupaten,
                         'kecamatan' => $user->kecamatan,

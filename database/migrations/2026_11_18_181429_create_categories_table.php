@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id('id_kategori');
             $table->string('nama_kategori', 100)->unique();
             $table->text('deskripsi')->nullable();
+            $table->string('gambar')->nullable(); // TAMBAHAN: Kolom untuk ikon/gambar
             $table->enum('status', ['aktif', 'nonaktif'])->default('aktif');
             $table->timestamps();
         });
